@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Төлөвлөлт AI</title>
+<meta name="theme-color" content="#2f6f4f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Төлөвлөлт AI">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top no-print">
+  <div class="brand"><img src="icons/icon.svg" alt=""><span>Төлөвлөлт AI</span></div>
+  <button id="installBtn" class="ghost" hidden>Суулгах</button>
+</header>
+
+<nav class="tabs no-print">
+  <button data-tab="plan" class="active">Төлөвлөлт</button>
+  <button data-tab="settings">Тохиргоо</button>
+  <button data-tab="help">Заавар</button>
+</nav>
+
+<main>
+<!-- ============ ТӨЛӨВЛӨЛТ ============ -->
+<section id="tab-plan" class="tab">
+  <form id="planForm" class="card no-print">
+    <h2>Төлөвлөлтийн мэдээлэл</h2>
+    <div class="grid">
+      <label>Бүлэг
+        <select name="group">
+          <option>Бага бүлэг (2 нас)</option>
+          <option>Бага бүлэг (3 нас)</option>
+          <option>Дунд бүлэг (4 нас)</option>
+          <option>Ахлах бүлэг (5 нас)</option>
+          <option>Бэлтгэл бүлэг</option>
+        </select>
+      </label>
+      <label>Хугацаа
+        <select name="period">
+          <option>7 хоногийн</option>
+          <option>Сарын</option>
+          <option>Өдрийн</option>
+        </select>
+      </label>
+      <label>Сар
+        <input name="month" placeholder="ж: 12-р сар">
+      </label>
+      <label>Долоо хоног
+        <input name="week" placeholder="ж: 1-р долоо хоног">
+      </label>
+    </div>
+    <label>Сэдэв
+      <input name="theme" placeholder="ж: Өвөл ирлээ" required>
+    </label>
+    <label>Зорилго / нэмэлт хүсэлт
+      <textarea name="goals" rows="3" placeholder="ж: Хэл ярианы хөгжил, хөдөлгөөнт тоглоом их оруулах…"></textarea>
+    </label>
+
+    <div class="kids">
+      <fieldset>
+        <legend>Хүүхэд 1</legend>
+        <input name="kidAName" placeholder="Код (ж: Хүүхэд А)" value="Хүүхэд А">
+        <textarea name="kidANote" rows="3" placeholder="Онцлог, хэрэгцээ (ж: яриа удаан, нарийн хөдөлгөөн сул)"></textarea>
+      </fieldset>
+      <fieldset>
+        <legend>Хүүхэд 2</legend>
+        <input name="kidBName" placeholder="Код (ж: Хүүхэд Б)" value="Хүүхэд Б">
+        <textarea name="kidBNote" rows="3" placeholder="Онцлог, хэрэгцээ (ж: идэвхтэй, анхаарал төвлөрөлт сул)"></textarea>
+      </fieldset>
+    </div>
+    <p class="hint">🔒 Хүүхдийн бүтэн нэр, хувийн мэдээлэл бүү бичээрэй — код ашиглана уу.</p>
+    <div class="actions">
+      <button type="submit" class="primary" id="runBtn">▶ Төлөвлөлт гаргах</button>
+    </div>
+  </form>
+
+  <div id="pipeline" class="card no-print" hidden>
+    <h2>Явц</h2>
+    <ol id="steps"></ol>
+  </div>
+
+  <div id="resultCard" class="card" hidden>
+    <div class="result-head no-print">
+      <h2>Нэгдсэн төлөвлөлт</h2>
+      <div class="actions">
+        <button id="docxBtn" class="primary">⬇ Word (.docx)</button>
+        <button id="pdfBtn">⬇ PDF</button>
+        <button id="copyBtn" class="ghost">Хуулах</button>
+      </div>
+    </div>
+    <article id="doc" class="doc"></article>
+  </div>
+</section>
+
+<!-- ============ ТОХИРГОО ============ -->
+<section id="tab-settings" class="tab" hidden>
+  <div class="card">
+    <h2>API түлхүүрүүд</h2>
+    <p class="hint">Түлхүүрүүд зөвхөн энэ төхөөрөмжид хадгалагдана. Хаана ч илгээгдэхгүй, зөвхөн тухайн AI компани руу шууд очно.</p>
+    <div id="keys"></div>
+  </div>
+
+  <div class="card">
+    <h2>Алхам бүрийг аль AI хийх вэ</h2>
+    <p class="hint">Аль нэг түлхүүр байхгүй бол тухайн алхамд өөр AI сонгож болно.</p>
+    <div id="stepCfg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Төлөвлөлтийн загвар</h2>
+    <p class="hint">Claude (2-р алхам) төлөвлөлтийг яг энэ загварын дагуу хөрвүүлнэ. Өөрийн цэцэрлэгийн загварыг энд бичиж/хуулж болно.</p>
+    <textarea id="template" rows="14"></textarea>
+    <div class="actions"><button id="resetTpl" class="ghost">Анхны загвар руу буцаах</button></div>
+  </div>
+
+  <div class="actions"><button id="saveSettings" class="primary">Хадгалах</button><span id="savedMsg" class="ok" hidden>✓ Хадгалагдлаа</span></div>
+</section>
+
+<!-- ============ ЗААВАР ============ -->
+<section id="tab-help" class="tab" hidden>
+  <div class="card help">
+    <h2>1. Апп суулгах</h2>
+    <p><b>Android (Chrome):</b> цэс ⋮ → <i>“Нүүр дэлгэцэд нэмэх” / “Апп суулгах”</i>.</p>
+    <p><b>iPhone (Safari):</b> Хуваалцах ⬆ товч → <i>“Add to Home Screen”</i>.</p>
+    <p><b>Компьютер (Chrome / Edge):</b> хаягийн мөрний баруун талын ⊕ “Суулгах” дүрс.</p>
+
+    <h2>2. API түлхүүр авах</h2>
+    <p>Энэ нь сарын чат захиалгаас <b>тусдаа</b>. Карт холбоод бага дүнгээр (ж: $5) цэнэглэнэ, ашигласан хэмжээгээрээ хасагдана.</p>
+    <details open><summary><b>Gemini</b> (Google) — хамгийн хялбар, үнэгүй хэмжээтэй</summary>
+      <ol><li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> руу Google хаягаараа нэвтэрнэ.</li>
+      <li><i>Create API key</i> дарна → гарсан түлхүүрийг хуулна.</li>
+      <li>Энэ аппын <b>Тохиргоо</b> → Gemini талбарт буулгана.</li></ol></details>
+    <details><summary><b>Claude</b> (Anthropic)</summary>
+      <ol><li><a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a> дээр бүртгүүлнэ (claude.ai-аас тусдаа бүртгэл).</li>
+      <li><i>Billing</i> → карт холбож цэнэглэнэ.</li>
+      <li><i>API Keys → Create Key</i> → <code>sk-ant-…</code> түлхүүрийг хуулна.</li></ol></details>
+    <details><summary><b>ChatGPT</b> (OpenAI)</summary>
+      <ol><li><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a> руу нэвтэрнэ.</li>
+      <li><i>Settings → Billing</i> хэсэгт цэнэглэнэ.</li>
+      <li><i>Create new secret key</i> → <code>sk-…</code> түлхүүрийг хуулна.</li></ol></details>
+    <details><summary><b>Grok</b> (xAI)</summary>
+      <ol><li><a href="https://console.x.ai" target="_blank" rel="noopener">console.x.ai</a> руу нэвтэрнэ.</li>
+      <li>Billing хэсэгт цэнэглэнэ.</li>
+      <li><i>API Keys → Create API Key</i> → <code>xai-…</code> түлхүүрийг хуулна.</li></ol></details>
+    <p>Түлхүүр бүрийн хажуудах <b>“Шалгах”</b> товчоор ажиллаж байгааг нь шалгаарай.</p>
+
+    <h2>3. Хэрхэн ажилладаг вэ</h2>
+    <ol>
+      <li><b>Gemini</b> — сэдэв, бүлэгт тохирсон төлөвлөлтийн ноорог гаргана.</li>
+      <li><b>Claude</b> — ноорогийг таны загварт оруулж цэгцэлнэ.</li>
+      <li><b>ChatGPT</b> — 1-р хүүхдийн онцлогт тохирсон ажил нэмнэ.</li>
+      <li><b>Grok</b> — 2-р хүүхдийн онцлогт тохирсон ажил нэмнэ.</li>
+      <li>Бүгдийг нэг баримт болгож <b>Word</b> эсвэл <b>PDF</b>-ээр татна.</li>
+    </ol>
+    <p>Аль нэг алхам алдаа гарвал тэр алхмаас нь дахин үргэлжлүүлж болно.</p>
+    <h2>4. PDF хадгалах</h2>
+    <p>“PDF” товч дарахад хэвлэх цонх нээгдэнэ → хэвлэгчийн оронд <i>“Save as PDF / PDF болгон хадгалах”</i>-г сонгоно.</p>
+  </div>
+</section>
+</main>
+
+<script src="vendor/docx.iife.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
